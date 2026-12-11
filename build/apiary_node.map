@@ -31816,6 +31816,7 @@ LOAD esp-idf/wifi_provisioning/libwifi_provisioning.a
 LOAD esp-idf/apiary_board/libapiary_board.a
 LOAD esp-idf/sensors/libsensors.a
 LOAD esp-idf/ui/libui.a
+LOAD esp-idf/proto/libproto.a
 LOAD esp-idf/main/libmain.a
 LOAD esp-idf/app_trace/libapp_trace.a
 LOAD esp-idf/unity/libunity.a
@@ -31829,6 +31830,7 @@ LOAD esp-idf/mqtt/libmqtt.a
 LOAD esp-idf/sensors/libsensors.a
 LOAD esp-idf/ui/libui.a
 LOAD esp-idf/apiary_board/libapiary_board.a
+LOAD esp-idf/proto/libproto.a
 LOAD esp-idf/xtensa/libxtensa.a
 LOAD esp-idf/esp_driver_gpio/libesp_driver_gpio.a
 LOAD esp-idf/esp_pm/libesp_pm.a

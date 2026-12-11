@@ -848,6 +848,13 @@ C:/Users/kosta/Documents/Projects/apiary_node_LR4/build/esp-idf/ui/CMakeFiles/li
 C:/Users/kosta/Documents/Projects/apiary_node_LR4/build/esp-idf/ui/CMakeFiles/install.dir
 C:/Users/kosta/Documents/Projects/apiary_node_LR4/build/esp-idf/ui/CMakeFiles/install/local.dir
 C:/Users/kosta/Documents/Projects/apiary_node_LR4/build/esp-idf/ui/CMakeFiles/install/strip.dir
+C:/Users/kosta/Documents/Projects/apiary_node_LR4/build/esp-idf/proto/CMakeFiles/__idf_proto.dir
+C:/Users/kosta/Documents/Projects/apiary_node_LR4/build/esp-idf/proto/CMakeFiles/edit_cache.dir
+C:/Users/kosta/Documents/Projects/apiary_node_LR4/build/esp-idf/proto/CMakeFiles/rebuild_cache.dir
+C:/Users/kosta/Documents/Projects/apiary_node_LR4/build/esp-idf/proto/CMakeFiles/list_install_components.dir
+C:/Users/kosta/Documents/Projects/apiary_node_LR4/build/esp-idf/proto/CMakeFiles/install.dir
+C:/Users/kosta/Documents/Projects/apiary_node_LR4/build/esp-idf/proto/CMakeFiles/install/local.dir
+C:/Users/kosta/Documents/Projects/apiary_node_LR4/build/esp-idf/proto/CMakeFiles/install/strip.dir
 C:/Users/kosta/Documents/Projects/apiary_node_LR4/build/esp-idf/main/CMakeFiles/__idf_main.dir
 C:/Users/kosta/Documents/Projects/apiary_node_LR4/build/esp-idf/main/CMakeFiles/edit_cache.dir
 C:/Users/kosta/Documents/Projects/apiary_node_LR4/build/esp-idf/main/CMakeFiles/rebuild_cache.dir

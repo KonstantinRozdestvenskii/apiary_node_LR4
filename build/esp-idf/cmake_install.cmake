@@ -564,6 +564,11 @@ endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
+  include("C:/Users/kosta/Documents/Projects/apiary_node_LR4/build/esp-idf/proto/cmake_install.cmake")
+endif()
+
+if(NOT CMAKE_INSTALL_LOCAL_ONLY)
+  # Include the install script for the subdirectory.
   include("C:/Users/kosta/Documents/Projects/apiary_node_LR4/build/esp-idf/main/cmake_install.cmake")
 endif()
 
