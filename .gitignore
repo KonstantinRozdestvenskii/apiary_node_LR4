@@ -1,0 +1,17 @@
+# ESP-IDF build system
+build/
+sdkconfig
+sdkconfig.old
+sdkconfig.ci
+managed_components/
+dependencies.lock
+
+# VS Code / IDE
+.vscode/
+.devcontainer/
+*.code-workspace
+.idea/
+
+# OS Files
+.DS_Store
+Thumbs.db

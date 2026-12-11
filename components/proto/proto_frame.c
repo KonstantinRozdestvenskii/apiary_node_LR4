@@ -36,10 +36,6 @@ int proto_frame_pack(const proto_header_t *hdr, const proto_payload_t *payload, 
     }
 
     // 3. Считаем CRC (байты 2-6 и 9-до конца)
-    uint16_t calc_crc = 0xFFFF;
-    
-    // Байты 2-6 (version, type, src, dst, seq) - это 5 байт
-    calc_crc = proto_crc16(buf + 2, 5); 
     
     // Если есть payload, считаем CRC и для него, объединяя с предыдущим
     // Для простоты пересчитаем вручную или используем функцию, которая продолжает считать.
