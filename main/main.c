@@ -12,6 +12,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
+#include "sx1262.h"
 
 static QueueHandle_t measurements;
 static QueueHandle_t buttons;
@@ -177,4 +178,13 @@ void app_main(void)
     ESP_ERROR_CHECK(xTaskCreate(sensor_task, "sensor", 6144, NULL, 5, NULL) == pdPASS ? ESP_OK : ESP_ERR_NO_MEM);
     ESP_ERROR_CHECK(xTaskCreate(ui_task, "ui", 4096, NULL, 4, NULL) == pdPASS ? ESP_OK : ESP_ERR_NO_MEM);
     ESP_ERROR_CHECK(xTaskCreate(button_task, "button", 2048, NULL, 6, NULL) == pdPASS ? ESP_OK : ESP_ERR_NO_MEM);
+
+    // Временный тест LoRa
+    sx1262_init();
+    ESP_LOGI("TEST", "LoRa чип инициализирован!");
+    // Попробуем отправить тестовые 5 байт (просто чтобы проверить, что SPI не виснет)
+    uint8_t test_data[] = {0x48, 0x4C, 0x01, 0x01, 0x17};
+    sx1262_transmit(test_data, sizeof(test_data));
+    ESP_LOGI("TEST", "Тестовая отправка завершена!");
+
 }
