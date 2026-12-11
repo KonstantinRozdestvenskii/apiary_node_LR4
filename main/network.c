@@ -329,6 +329,31 @@ static void publish_task(void *arg)
     }
 }
 
+void network_publish_lora(uint8_t src_addr, int32_t weight_g, float rms, uint8_t battery_pct)
+{
+    if (!client || !(xEventGroupGetBits(state) & MQTT_READY)) {
+        ESP_LOGW(tag, "MQTT not ready, dropping LoRa packet from 0x%02X", src_addr);
+        return;
+    }
+
+    char weight[32] = "null";
+    if (weight_g != INT32_MIN) {
+        snprintf(weight, sizeof(weight), "%ld", (long)weight_g);
+    }
+
+    char message[256];
+    int length = snprintf(message, sizeof(message),
+        "{\"node_addr\":%u,\"ts\":%lld,\"weight_g\":%s,\"rms\":%.8g,"
+        "\"band_100_200_ratio\":0,\"swarm_flag\":false,\"battery_pct\":%u,"
+        "\"via\":\"lora\"}",
+        (unsigned)src_addr, (long long)time_ms(), weight, rms, (unsigned)battery_pct);
+
+    if (length > 0 && (size_t)length < sizeof(message)) {
+        esp_mqtt_client_publish(client, telemetry_topic, message, length, 0, 1);
+        ESP_LOGI(tag, "Published LoRa to MQTT: %s", message);
+    }
+}
+
 void network_start(QueueHandle_t measurements)
 {
     samples = measurements;
