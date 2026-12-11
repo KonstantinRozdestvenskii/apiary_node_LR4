@@ -32,3 +32,6 @@ void sx1262_start_receive(void);
 
 // Чтение принятых данных. Возвращает длину данных или 0, если ничего нет.
 size_t sx1262_read_received(uint8_t *buffer, size_t max_len);
+
+// Получение RSSI
+int8_t sx1262_get_packet_rssi(void);

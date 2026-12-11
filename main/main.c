@@ -27,13 +27,89 @@ static bool sys_is_gateway = CONFIG_IS_GATEWAY;
 
 static void sensor_task(void *arg)
 {
-    // ... (код sensor_task остается без изменений, я его пропускаю для краткости)
-    // Скопируй его из своего файла.
+    ESP_ERROR_CHECK(esp_task_wdt_add(NULL));
+    TickType_t last = xTaskGetTickCount();
+    measurement_t data = {.grams = NAN, .dbfs = NAN};
+    int64_t start = esp_timer_get_time();
+    int64_t next_mass = start + 5000000;
+    int64_t next_audio = start;
+    int64_t total = 0;
+    int count = 0;
+    int64_t hx_time = 0;
+    int64_t first_read = 0;
+
+    for (;;) {
+        ESP_ERROR_CHECK(esp_task_wdt_reset());
+        int64_t now = esp_timer_get_time();
+        int32_t raw;
+        if (scale_read(&raw)) {
+            hx_time = esp_timer_get_time() - now;
+            total += raw;
+            ++count;
+            if (!first_read) {
+                first_read = now;
+                ESP_LOGI(tag, "HX711 first sample after %" PRId64 " ms", (now - start) / 1000);
+            }
+        }
+        if (now >= next_audio) {
+            audio_begin();
+            next_audio += 60000000;
+        }
+        float rms;
+        if (audio_poll(&rms)) {
+            data.dbfs = isfinite(rms) ? 20.0f * log10f(fmaxf(rms, 1.0f) / 8388608.0f) : NAN;
+            ESP_LOGI(tag, "audio 4x1024 rms=%.1f, %.1f dBFS",
+                     (double)rms, (double)data.dbfs);
+            xQueueOverwrite(measurements, &data);
+        }
+        if (now >= next_mass) {
+            double mean = count ? (double)total / count : NAN;
+            data.grams = (float)((mean - SCALE_TARE) / SCALE_COUNTS_PER_GRAM);
+            data.battery_ok = board_battery(&data.millivolts, &data.charge);
+            xQueueOverwrite(measurements, &data);
+            ESP_LOGI(tag, "mass=%.1f g n=%d raw_mean=%.1f hx_read=%" PRId64 " us",
+                     (double)data.grams, count, mean, hx_time);
+            if (data.battery_ok) {
+                ESP_LOGI(tag, "battery=%d mV charge=%d%%", data.millivolts, data.charge);
+            }
+            total = 0;
+            count = 0;
+            next_mass += 5000000;   // <-- ВАЖНО: для 60-секундного интервала (методичка) замени на 60000000
+        }
+        vTaskDelayUntil(&last, pdMS_TO_TICKS(2));
+    }
 }
 
 static void button_task(void *arg)
 {
-    // ... (код button_task остается без изменений)
+    ESP_ERROR_CHECK(esp_task_wdt_add(NULL));
+    TickType_t last = xTaskGetTickCount();
+    TickType_t changed = last;
+    TickType_t pressed = last;
+    bool stable = false;
+    bool previous = false;
+
+    for (;;) {
+        ESP_ERROR_CHECK(esp_task_wdt_reset());
+        TickType_t now = xTaskGetTickCount();
+        bool reading = board_button_pressed();
+        if (reading != previous) {
+            previous = reading;
+            changed = now;
+        }
+        if (reading != stable && now - changed >= pdMS_TO_TICKS(30)) {
+            stable = reading;
+            if (stable) {
+                pressed = changed;
+            } else {
+                bool long_press = changed - pressed >= pdMS_TO_TICKS(1000);
+                if (xQueueSend(buttons, &long_press, 0) != pdTRUE) {
+                    ESP_LOGW(tag, "button queue full");
+                }
+            }
+        }
+        vTaskDelayUntil(&last, pdMS_TO_TICKS(10));
+    }
 }
 
 static void ui_task(void *arg)

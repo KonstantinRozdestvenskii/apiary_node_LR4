@@ -34,8 +34,9 @@ static void lora_rx_task(void *pvParameters)
                     
                     // ЕСЛИ МЫ ШЛЮЗ (GATEWAY) И ЭТО ДАННЫЕ
                     if (my_role == ROLE_GATEWAY && hdr.type == PROTO_TYPE_DATA) {
-                        ESP_LOGI(TAG, "RX DATA from 0x%02X: weight=%ld, rms=%.2f, batt=%d%%", 
-                                 hdr.src, (long)payload.weight_g, payload.rms, payload.battery_pct);
+                        int8_t rssi = sx1262_get_packet_rssi();
+                        ESP_LOGI(TAG, "RX DATA from 0x%02X: weight=%ld, rms=%.2f, batt=%d%%, RSSI=%d dBm", 
+                                hdr.src, (long)payload.weight_g, payload.rms, payload.battery_pct, rssi);
                         
                         // Вызываем функцию из main.c для отправки в MQTT
                         if (data_callback) {
@@ -115,3 +116,4 @@ void lora_link_start(lora_role_t role, QueueHandle_t measurements_queue, lora_rx
         ESP_LOGI(TAG, "Gateway mode: only listening.");
     }
 }
+

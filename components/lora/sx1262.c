@@ -212,3 +212,11 @@ size_t sx1262_read_received(uint8_t *buffer, size_t max_len) {
     sx1262_start_receive();
     return len;
 }
+
+int8_t sx1262_get_packet_rssi(void) {
+    uint8_t buf[2] = {0};
+    // Команда GetPacketStatus (0x14)
+    sx1262_read_cmd(0x14, buf, 2);
+    // RSSI в SX1262: значение в buf[0] умножается на -1 и делится на 2
+    return -(buf[0] / 2); 
+}
