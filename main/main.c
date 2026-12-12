@@ -16,7 +16,7 @@
 
 // --- ВЫБЕРИ РОЛЬ ДЛЯ ЭТОЙ ПЛАТЫ ПЕРЕД ПРОШИВКОЙ ---
 // 1 = GATEWAY (Шлюз), 0 = LEAF (Лист)
-#define CONFIG_IS_GATEWAY 0  
+#define CONFIG_IS_GATEWAY 1
 
 static QueueHandle_t measurements;
 static QueueHandle_t buttons;

@@ -16,6 +16,7 @@ static lora_role_t my_role;
 static QueueHandle_t sensor_queue;
 static lora_rx_callback_t data_callback;
 static uint8_t seq_num = 0;
+static uint8_t my_addr;
 
 static void lora_rx_task(void *pvParameters)
 {
@@ -30,7 +31,7 @@ static void lora_rx_task(void *pvParameters)
         size_t len = sx1262_read_received(buf, sizeof(buf));
         if (len > 0) {
             if (proto_frame_unpack(buf, len, &hdr, &payload)) {
-                if (hdr.dst == NODE_ADDRESS || hdr.dst == PROTO_ADDR_BROADCAST) {
+                if (hdr.dst == my_addr || hdr.dst == PROTO_ADDR_BROADCAST) {
                     
                     // ЕСЛИ МЫ ШЛЮЗ (GATEWAY) И ЭТО ДАННЫЕ
                     if (my_role == ROLE_GATEWAY && hdr.type == PROTO_TYPE_DATA) {
@@ -46,7 +47,7 @@ static void lora_rx_task(void *pvParameters)
                         // Отправляем ACK обратно
                         proto_header_t ack = {
                             .magic = PROTO_MAGIC, .version = PROTO_VERSION,
-                            .type = PROTO_TYPE_ACK, .src = NODE_ADDRESS,
+                            .type = PROTO_TYPE_ACK, .src = my_addr, // <-- ИСПРАВЛЕНО (было NODE_ADDRESS)
                             .dst = hdr.src, .seq = hdr.seq
                         };
                         uint8_t ack_buf[32];
@@ -61,7 +62,7 @@ static void lora_rx_task(void *pvParameters)
                     }
                 }
             } else {
-                ESP_LOGW(TAG, "Received invalid/corrupted frame");
+                ESP_LOGD(TAG, "Received invalid/corrupted frame");
             }
         }
         vTaskDelay(pdMS_TO_TICKS(20));
@@ -104,6 +105,12 @@ static void lora_tx_task(void *pvParameters)
 void lora_link_start(lora_role_t role, QueueHandle_t measurements_queue, lora_rx_callback_t rx_cb)
 {
     my_role = role;
+
+    my_addr = (role == ROLE_GATEWAY) ? PROTO_ADDR_GATEWAY : NODE_ADDRESS; 
+
+    ESP_LOGI(TAG, "LoRa link started. Role: %s, my_addr: 0x%02X", 
+         my_role == ROLE_GATEWAY ? "GATEWAY" : "LEAF", my_addr);
+    
     sensor_queue = measurements_queue;
     data_callback = rx_cb;
     
