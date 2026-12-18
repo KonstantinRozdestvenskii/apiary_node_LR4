@@ -5,7 +5,7 @@
 #include "node_config.h"
 #include "screen.h"
 #include "sensors.h"
-#include "lora_link.h" // <-- ДОБАВЛЕНО
+#include "lora_link.h"
 #include "esp_log.h"
 #include "esp_system.h"
 #include "esp_task_wdt.h"
@@ -14,16 +14,19 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 
-// --- ВЫБЕРИ РОЛЬ ДЛЯ ЭТОЙ ПЛАТЫ ПЕРЕД ПРОШИВКОЙ ---
-// 1 = GATEWAY (Шлюз), 0 = LEAF (Лист)
-#define CONFIG_IS_GATEWAY 1
+/* --- РОЛЬ ПО УМОЛЧАНИЮ (задаётся при прошивке) ---
+ * 1 = GATEWAY (шлюз, только слушает и публикует в MQTT)
+ * 0 = LEAF    (лист, измеряет и передаёт по LoRa)
+ * Кнопкой роль можно переключить на ходу, но прошивка должна быть
+ * собрана под нужную плату, иначе MQTT-часть будет работать не так. */
+    #define CONFIG_IS_GATEWAY 0
 
 static QueueHandle_t measurements;
 static QueueHandle_t buttons;
 static const char *tag = "lab2_app";
 
-// Глобальная роль, которую видят все задачи
-static bool sys_is_gateway = CONFIG_IS_GATEWAY; 
+/* Роль, которую видят все задачи (меняется из ui_task) */
+static volatile bool sys_is_gateway = CONFIG_IS_GATEWAY;
 
 static void sensor_task(void *arg)
 {
@@ -74,7 +77,7 @@ static void sensor_task(void *arg)
             }
             total = 0;
             count = 0;
-            next_mass += 5000000;   // <-- ВАЖНО: для 60-секундного интервала (методичка) замени на 60000000
+            next_mass += 5000000;   /* 5 с; для 60-секундного интервала — 60000000 */
         }
         vTaskDelayUntil(&last, pdMS_TO_TICKS(2));
     }
@@ -132,7 +135,10 @@ static void ui_task(void *arg)
                     vTaskDelay(pdMS_TO_TICKS(5000));
                 }
             } else if (menu && long_press) {
-                sys_is_gateway = cursor; // Меняем глобальную переменную
+                /* Реально перезапускаем LoRa-задачи под выбранную роль */
+                const lora_role_t role = cursor ? ROLE_GATEWAY : ROLE_LEAF;
+                lora_link_set_role(role);
+                sys_is_gateway = cursor;
                 menu = false;
                 ESP_LOGI(tag, "role confirmed: %s", sys_is_gateway ? "GATEWAY" : "LEAF");
             } else if (menu) {
@@ -167,32 +173,37 @@ void app_main(void)
         .idle_core_mask = (1U << portNUM_PROCESSORS) - 1,
         .trigger_panic = true,
     };
-    
-    esp_err_t result = esp_task_wdt_init(&watchdog); // <-- Вот она, переменная result!
+
+    esp_err_t result = esp_task_wdt_init(&watchdog);
     if (result == ESP_ERR_INVALID_STATE) {
         result = esp_task_wdt_reconfigure(&watchdog);
     }
     ESP_ERROR_CHECK(result);
 
     board_init();
-    
+
     result = screen_init();
     if (result != ESP_OK) {
         ESP_LOGW(tag, "OLED init failed: %s", esp_err_to_name(result));
     }
-    
+
     sensors_init();
     measurements = xQueueCreate(1, sizeof(measurement_t));
     buttons = xQueueCreate(8, sizeof(bool));
     ESP_ERROR_CHECK(measurements && buttons ? ESP_OK : ESP_ERR_NO_MEM);
-    
-    network_start(measurements);
-    
+
+    /* LEAF — без Wi-Fi/MQTT: только LoRa. GATEWAY — поднимаем сеть и MQTT. */
+    if (sys_is_gateway) {
+        network_start(measurements);
+    } else {
+        ESP_LOGI(tag, "LEAF mode: network/MQTT disabled");
+    }
+
     ESP_ERROR_CHECK(xTaskCreate(sensor_task, "sensor", 6144, NULL, 5, NULL) == pdPASS ? ESP_OK : ESP_ERR_NO_MEM);
     ESP_ERROR_CHECK(xTaskCreate(ui_task, "ui", 4096, NULL, 4, NULL) == pdPASS ? ESP_OK : ESP_ERR_NO_MEM);
     ESP_ERROR_CHECK(xTaskCreate(button_task, "button", 2048, NULL, 6, NULL) == pdPASS ? ESP_OK : ESP_ERR_NO_MEM);
 
-    // --- ЗАПУСК LORA ---
+    /* --- ЗАПУСК LORA --- */
     lora_role_t role = sys_is_gateway ? ROLE_GATEWAY : ROLE_LEAF;
     lora_link_start(role, measurements, network_publish_lora);
 }
